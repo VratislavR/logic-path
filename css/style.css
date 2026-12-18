@@ -115,7 +115,7 @@ h1 { font-size: 34px; margin: 8px 0; }
 .widget { margin-top: 6px; }
 .tside { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; align-self: start; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow: auto; }
 .tside h3 { margin: 0 0 8px; font-size: 15px; }
-.hint { background: var(--bg2); border-left: 3px solid var(--gold); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; animation: pop .25s; }
+.hint { background: var(--bg2); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; animation: pop .25s; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .feedback { margin-top: 12px; border-radius: 12px; padding: 0; }
 .feedback.good, .feedback.bad { padding: 12px 14px; animation: pop .25s; }
