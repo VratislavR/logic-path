@@ -42,3 +42,12 @@ Jadro je overené na riešených príkladoch zo zbierky (redukcia automatov 10.1
 - Herná mechanika je inšpirovaná hrou [Embedded Path](https://zdenekru.github.io/embedded-path/); kód Logic Path je napísaný nanovo.
 
 Hra nie je oficiálnym materiálom FEI STU.
+
+## Licencia
+
+Logic Path je dostupný pod licenciou [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Zadarmo** na akékoľvek nekomerčné použitie: hranie, učenie sa, výučbu v školách, hobby projekty, výskum, neziskové a verejné inštitúcie. Kód môžeš čítať, upravovať a šíriť za rovnakých podmienok.
+- **Komerčné použitie** (predaj, použitie v platenom produkte alebo kurze, či vo firme na jej podnikanie) vyžaduje samostatnú licenciu. Požiadaj o ňu [otvorením issue](https://github.com/VratislavR/logic-path/issues).
+
+Obsah prevzatý zo zbierky Nagy & Stopjaková ostáva dielom autorov pod licenciou CC BY 4.0 (pozri Zdroje); pri šírení ho treba uvádzať.
