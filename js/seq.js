@@ -128,3 +128,28 @@ export function counterTable(seq, bits, type) {
   }
   return rows;
 }
+
+// ------------------------------------------------------------------ latch a registre
+
+/**
+ * D latch: priepustný je v intervaloch [k, k + 0.5) pre k = 1…n, inak pamätá.
+ * d = [[t, v], …] zmeny vstupu D. Úseky Q sa delia pri otvorení latchu a pri každej zmene D.
+ */
+export function simulateLatch(n, d) {
+  const at = (t) => d.filter(([x]) => x <= t).pop()[1];
+  const cuts = [...new Set([...Array(n).keys()].map((k) => k + 1).concat(d.map(([t]) => t).filter((t) => t > 1)))].sort((a, b) => a - b);
+  const segs = [{ from: 0, to: cuts[0], q: '?' }];
+  cuts.forEach((t, i) => {
+    const open = t - Math.floor(t) < 0.5;
+    segs.push({ from: t, to: cuts[i + 1] ?? n + 1, q: open ? at(t) : segs[segs.length - 1].q });
+  });
+  return segs;
+}
+
+/** Posun doprava (DATA IN → Q0 → Q1 → …): vráti stavy po každom takte. feed(stav, takt) = nový bit Q0. */
+export function shiftStates(init, steps, feed) {
+  const out = [];
+  let q = init;
+  for (let t = 0; t < steps; t++) out.push((q = [feed(q, t), ...q.slice(0, -1)]));
+  return out;
+}

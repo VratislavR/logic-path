@@ -2,6 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HEXES } from '../js/levels.js';
+import { ALGEBRA, SEG7 } from '../js/lectures.js';
+import { THEORY } from '../js/theory.js';
+import { parse, truth, hazards, primeImplicants, onesOf } from '../js/logic.js';
 
 function verify(t, where) {
   assert.ok(t.prompt, `${where}: chýba zadanie`);
@@ -25,6 +28,7 @@ function verify(t, where) {
     case 'kmap':
       if (d.mode === 'fill') assert.equal(d.expected.length, 1 << d.vars.length, where);
       if (d.mode === 'loops') assert.ok(d.values.includes(d.target), where);
+      if (d.hazardFree) { const on = onesOf(d.values); assert.deepEqual(hazards(on, primeImplicants(on, [], d.vars.length)), [], where); }
       break;
     case 'timing':
       assert.ok(d.segs.length >= d.n + 1, where);
@@ -32,6 +36,9 @@ function verify(t, where) {
       break;
     case 'partition':
       assert.deepEqual(d.expected.flat().sort(), [...d.fsm.states].sort(), where);
+      break;
+    case 'seg7':
+      assert.match(d.code, /^[01]{7}$/, where);
       break;
     case 'bits':
       assert.ok(d.target < 2 ** d.n, where);
@@ -54,4 +61,23 @@ test('mapa: požiadavky odkazujú na existujúce hexy a id sú jedinečné', () 
   for (const h of HEXES) for (const r of h.requires) assert.ok(ids.has(r), `${h.id} → ${r}`);
   const chIds = HEXES.flatMap((h) => h.challenges.map((c) => c.id));
   assert.equal(new Set(chIds).size, chIds.length);
+});
+
+test('teória: má ju každý hex a neuvádza zdroje', () => {
+  for (const h of HEXES) assert.ok(THEORY[h.id]?.length > 300, h.id);
+  for (const [id, html] of Object.entries(THEORY)) assert.doesNotMatch(html, /zbierk|prednášk|Nagy|Stopjak|Kaprálik|kapitol|undefined/i, id);
+});
+
+test('zákony algebry: každý krok úpravy zachová funkciu', () => {
+  const vars = ['A', 'B', 'C'];
+  const n = (l) => (l.endsWith("'") ? l[0] : l + "'");
+  for (const t of ALGEBRA) for (const lits of [['A', 'B', 'C'], ["C'", 'A', "B'"]]) {
+    const [src, ...steps] = t(...lits, n);
+    for (const [e] of steps) assert.deepEqual(truth(parse(e), vars), truth(parse(src), vars), `${src} → ${e}`);
+  }
+});
+
+test('7-segmentovka: kódy sú rôzne, 6 a 9 majú päť segmentov', () => {
+  assert.equal(new Set(SEG7).size, 10);
+  for (const v of [6, 9]) assert.equal([...SEG7[v]].filter((c) => c === '0').length, 5);
 });

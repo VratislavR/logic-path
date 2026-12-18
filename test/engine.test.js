@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parse, truth, toInput, checkExpr, kmapLayout, cubeOf, minimalSOP, mdnfAst, mknfAst, udnfAst, sopTransistors, X,
+  parse, truth, toInput, checkExpr, kmapLayout, cubeOf, minimalSOP, mdnfAst, mknfAst, udnfAst, sopTransistors, hazards, onesOf, X,
 } from '../js/logic.js';
-import { equivalenceClasses, partitionText, reducedTable, simulateTiming, excitation, counterSequence, counterTable } from '../js/seq.js';
+import { equivalenceClasses, partitionText, reducedTable, simulateTiming, simulateLatch, shiftStates, excitation, counterSequence, counterTable } from '../js/seq.js';
 
 const fn = (src, vars = ['A', 'B', 'C']) => ({ vars, out: truth(parse(src), vars) });
 
@@ -121,4 +121,33 @@ test('počítadlo vzad 10..0 krokom 2: D0 je stále 0 (Tab. 12.2)', () => {
   const rows = counterTable(counterSequence(10, 0, 2), 4, 'D');
   assert.ok(rows.every((r) => r.exc[3][0] === 0 || r.exc[3][0] === X));
   assert.deepEqual(rows[10].q1, [1, 0, 0, 0]);
+});
+
+test('hazard: A.B + A\'.C má prechod 011 ↔ 111, člen B.C ho odstráni', () => {
+  const f = fn("A.B + A'.C");
+  const cubes = minimalSOP(f).cubes;
+  assert.deepEqual(hazards(onesOf(f.out), cubes), [[3, 7]]);
+  assert.deepEqual(hazards(onesOf(f.out), [...cubes, { cells: [3, 7] }]), []);
+});
+
+test('redukcia z cvičenia 8: dvojstavový aj trojhodnotový vstup', () => {
+  const mk = (rows) => ({ states: rows.map((r) => r[0]), next: Object.fromEntries(rows.map(([s, ...c]) => [s, c.map((x) => x[0])])), out: Object.fromEntries(rows.map(([s, ...c]) => [s, c.map((x) => +x[1])])) });
+  const p = (h) => h.map((g) => g.join('')).sort().join(' ');
+  const a = equivalenceClasses(mk([['a', 'b0', 'g0'], ['b', 'b0', 'g0'], ['c', 'e0', 'd0'], ['d', 'f0', 'c0'], ['e', 'e1', 'c0'], ['f', 'f1', 'd0'], ['g', 'a0', 'g1']]));
+  assert.equal(p(a[a.length - 1]), 'ab cd ef g');
+  const b = equivalenceClasses(mk([['a', 'a0', 'b0', 'c0'], ['b', 'a0', 'b0', 'd0'], ['c', 'f0', 'f1', 'g0'], ['d', 'd0', 'f1', 'i0'], ['e', 'h0', 'i0', 'j0'], ['f', 'h0', 'c1', 'i0'], ['g', 'h1', 'i1', 'a1'], ['h', 'd0', 'f1', 'i0'], ['i', 'h1', 'i1', 'j1'], ['j', 'b0', 'e0', 'd0']]));
+  assert.equal(p(b[0]), 'abej cdfh gi');
+  assert.equal(p(b[1]), 'abj cdfh e gi');
+});
+
+test('D latch: pri otvorení kopíruje D, pri zatvorení pamätá', () => {
+  // otvorený v [1, 1.5) a [2, 2.5)
+  const s = simulateLatch(2, [[0, 1], [1.25, 0], [1.75, 1], [2.25, 0], [2.75, 1]]);
+  assert.deepEqual(s.map((x) => [x.from, x.q]), [[0, '?'], [1, 1], [1.25, 0], [1.75, 0], [2, 1], [2.25, 0], [2.75, 0]]);
+});
+
+test('kruhový a Johnsonov čítač', () => {
+  const run = (init, n, fb) => shiftStates(init, n, fb).map((q) => q.join(''));
+  assert.deepEqual(run([1, 0, 0, 0], 4, (q) => q[3]), ['0100', '0010', '0001', '1000']);
+  assert.equal(new Set(run([0, 0, 0, 0], 8, (q) => 1 - q[3])).size, 8);
 });

@@ -93,6 +93,7 @@ function menu() {
     h('p', { class: 'lead' }, 'Logické systémy FEI STU ako hra: od bitov a pravdivostných tabuliek cez K-mapy a CMOS hradlá až po automaty a počítadlá.'),
     h('button', { class: 'btn big', onclick: () => { if (!save.seen) { save.seen = true; persist(); modal('Vitaj!', HOWTO, [['Poďme na to', mapScreen, 'primary']]); } else mapScreen(); } }, save.xp || Object.keys(save.stars).length ? 'Pokračovať' : 'Štart'),
     h('div', { class: 'menulinks' },
+      h('button', { class: 'link', onclick: overviewScreen }, 'Prehľad hexov'),
       h('button', { class: 'link', onclick: () => modal('Ako sa hrá', HOWTO) }, 'Ako sa hrá'),
       h('button', { class: 'link', onclick: credits }, 'Zdroje a licencia'),
       h('button', { class: 'link danger', onclick: () => modal('Vymazať postup?', '<p>Zmažú sa hviezdy, testy aj XP. Nedá sa to vrátiť.</p>', [['Zrušiť'], ['Vymazať', () => { save = { ...defaults(), settings: save.settings }; persist(); menu(); }, 'danger']]) }, 'Vymazať postup')),
@@ -102,8 +103,9 @@ function menu() {
 function credits() {
   modal('Zdroje a licencia', `
 <p><b>Autor hry: Ing. Vratislav Režo, PhD.</b> — © 2026, všetky autorské práva vyhradené okrem práv udelených licenciou.</p>
-<p>Úlohy, postupy a vysvetlivky sú spracované podľa diela <b>L. Nagy, V. Stopjaková: Logické systémy — Zbierka riešených príkladov</b>, Slovenská technická univerzita v Bratislave, 2024, ISBN 978-80-227-5414-9, licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Zmeny: texty sú skrátené a prepísané, príklady sa generujú náhodne podľa postupov zo zbierky.</p>
-<p>Bonusový hex Výroková logika vychádza z učebného textu <b>P. Kaprálik: Logické systémy</b> a zbierky príkladov k predmetu.</p>
+<p>Úlohy, postupy a vysvetlivky hlavných hexov sú spracované podľa diela <b>L. Nagy, V. Stopjaková: Logické systémy — Zbierka riešených príkladov</b>, Slovenská technická univerzita v Bratislave, 2024, ISBN 978-80-227-5414-9, licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Zmeny: texty sú skrátené a prepísané, príklady sa generujú náhodne podľa postupov zo zbierky.</p>
+<p>Malé hexy sú doplnkové témy nad rámec zbierky.</p>
+<p>Hex Výroková logika vychádza z učebného textu <b>P. Kaprálik: Logické systémy</b> a zbierky príkladov k predmetu.</p>
 <p>Herná mechanika (hexová mapa, testy, korunky) je inšpirovaná hrou <a href="https://zdenekru.github.io/embedded-path/" target="_blank" rel="noopener">Embedded Path</a>. Autorom kódu aj textov hry je Ing. Vratislav Režo, PhD.; hra je dostupná pod licenciou <a href="https://github.com/VratislavR/logic-path/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a> — zadarmo na nekomerčné použitie vrátane výučby.</p>
 <p>Hra nie je oficiálnym materiálom FEI STU.</p>`);
 }
@@ -112,7 +114,8 @@ function credits() {
 
 const R = 56;
 const HW = Math.sqrt(3) * R;
-const pos = (hx) => ({ x: 90 + hx.col * HW * 1.3 + (hx.row === 1 ? HW * 0.65 : 0), y: 110 + hx.row * R * 2.8 });
+const ROW = R * 4.7, SIDE = R * 2.15; // rozostup pásov; vedľajšie hexy sú pod hlavným radom
+const pos = (hx) => ({ x: 90 + hx.col * HW * 1.3 + (hx.row === 1 ? HW * 0.65 : 0), y: 110 + hx.row * ROW + (hx.bonus ? SIDE : 0) });
 const hexPts = (x, y, r) => [...Array(6)].map((_, i) => { const a = (Math.PI / 3) * i - Math.PI / 2; return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
 
 let selected = null;
@@ -123,10 +126,10 @@ function mapScreen() {
   const vb = [Math.min(...xs) - 150, Math.min(...ys) - 90, Math.max(...xs) - Math.min(...xs) + 250, Math.max(...ys) - Math.min(...ys) + 170];
   let s = '';
   REALMS.forEach((rl, i) => {
-    const row = HEXES.filter((x) => x.realm === rl.id && !x.bonus);
+    const row = HEXES.filter((x) => x.realm === rl.id);
     const y = ps[row[0].id].y;
     const x1 = Math.min(...row.map((x) => ps[x.id].x)) - HW * 0.85, x2 = Math.max(...row.map((x) => ps[x.id].x)) + HW * 0.85;
-    s += `<rect x="${x1 - 60}" y="${y - R - 16}" width="${x2 - x1 + 70}" height="${2 * R + 30}" rx="26" class="band b${i}"/><text x="${x1 - 46}" y="${y}" class="bandt" transform="rotate(-90 ${x1 - 46} ${y})">${rl.title.split(' ')[0]}</text>`;
+    s += `<rect x="${x1 - 60}" y="${y - R - 16}" width="${x2 - x1 + 70}" height="${SIDE + 1.72 * R + 32}" rx="26" class="band b${i}"/><text x="${x1 - 36}" y="${y + SIDE / 2}" class="bandt" transform="rotate(-90 ${x1 - 36} ${y + SIDE / 2})">${rl.title.split(' ')[0]}</text>`;
   });
   for (const hx of HEXES) for (const r of hx.requires) {
     const a = ps[r], b = ps[hx.id];
@@ -140,12 +143,12 @@ function mapScreen() {
     s += `<g class="hex ${st}${selected === hx.id ? ' sel' : ''}" data-id="${hx.id}" tabindex="0" role="button" aria-label="${hx.title}${open ? '' : ' (zamknuté)'}">`;
     s += `<polygon points="${hexPts(x, y, r)}" class="hb"/>`;
     if (open) {
-      s += `<text x="${x}" y="${y - r * 0.38}" class="hc">${hx.code}</text>`;
+      s += `<text x="${x}" y="${y - r * (hx.bonus ? 0.46 : 0.38)}" class="hc">${hx.code}</text>`;
       const words = hx.title.split(' ');
       const lines = words.length > 1 && hx.title.length > 11 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [hx.title];
-      lines.forEach((ln, i) => (s += `<text x="${x}" y="${y + 4 + i * 15 - (lines.length - 1) * 6}" class="ht${hx.bonus ? ' sm' : ''}">${ln}</text>`));
+      lines.forEach((ln, i) => (s += `<text x="${x}" y="${y + 4 + i * (hx.bonus ? 12 : 15) - (lines.length - 1) * 6}" class="ht${hx.bonus ? ' sm' : ''}">${ln}</text>`));
       const got = hx.challenges.filter((c) => save.stars[c.id] > 0).length;
-      s += `<text x="${x}" y="${y + r * 0.62}" class="hp">${crown ? '👑' : `${got}/${hx.challenges.length}`}</text>`;
+      s += `<text x="${x}" y="${y + r * (hx.bonus ? 0.72 : 0.62)}" class="hp">${crown ? '👑' : `${got}/${hx.challenges.length}`}</text>`;
       // diamant = test
       const dx = x + r * 0.92, dy = y - r * 0.8;
       s += `<g class="dia${save.quiz[hx.id] ? ' on' : ''}" data-quiz="${hx.id}" role="button" aria-label="Test ${hx.title}"><rect x="${dx - 11}" y="${dy - 11}" width="22" height="22" transform="rotate(45 ${dx} ${dy})"/><text x="${dx}" y="${dy + 4}">${save.quiz[hx.id] ? '✓' : '?'}</text></g>`;
@@ -173,7 +176,7 @@ function mapScreen() {
       h('div', { class: 'phead' }, h('span', { class: 'tag ' + (mastered(hx) ? 'done' : open ? 'open' : '') }, mastered(hx) ? 'ZVLÁDNUTÉ' : open ? 'PRIPRAVENÉ' : 'ZAMKNUTÉ'), h('button', { class: 'icon', 'aria-label': 'Zavrieť', onclick: () => choose(null) }, '✕')),
       h('h2', {}, h('span', { class: 'code' }, hx.code), ' ', hx.title),
       h('p', {}, hx.blurb),
-      hx.ch ? h('p', { class: 'muted' }, `Zbierka, kapitola ${hx.ch}`) : h('p', { class: 'muted' }, 'Bonus — nepovinné'));
+      hx.ch ? h('p', { class: 'muted' }, `Zbierka, kapitola ${hx.ch}`) : h('p', { class: 'muted' }, 'Nepovinná téma'));
     if (!open) panel.append(h('p', { class: 'muted' }, `Otvorí sa po zvládnutí: ${hx.requires.map((r) => hexById(r).title).join(', ')}.`));
     else {
       panel.append(h('button', { class: 'btn ghost info', onclick: () => theory(hx) }, '(i) Teória ku kapitole'),
@@ -185,11 +188,42 @@ function mapScreen() {
         h('p', { class: 'muted small' }, crowned(hx) ? '👑 Korunka získaná!' : '👑 Korunka: všetky výzvy na ★★★ a test.'));
     }
   } else {
-    panel.append(h('h2', {}, 'Mapa kapitol'), h('p', {}, 'Klikni na hex. Druhý klik na otvorený hex spustí ďalšiu výzvu. Diamant pri hexe je test.'),
+    panel.append(h('h2', {}, 'Mapa kapitol'), h('p', {}, 'Klikni na hex. Druhý klik na otvorený hex spustí ďalšiu výzvu. Diamant pri hexe je test. Malé hexy sú nepovinné doplnkové témy.'),
       h('div', { class: 'progress' }, h('b', {}, `${percent()} %`), h('span', {}, ' hotovo'), h('div', { class: 'bar' }, h('i', { style: `width:${percent()}%` }))),
       h('ul', { class: 'legend' }, h('li', {}, h('i', { class: 'lg done' }), 'zvládnuté'), h('li', {}, h('i', { class: 'lg open' }), 'pripravené'), h('li', {}, h('i', { class: 'lg locked' }), 'zamknuté'), h('li', {}, '◆ test'), h('li', {}, '👑 všetko na max')));
   }
-  app.replaceChildren(topbar([h('button', { class: 'brand', onclick: menu }, 'Logic Path'), h('span', { class: 'crumb' }, 'Mapa')]), h('main', { class: 'mapscreen' }, svg, panel));
+  app.replaceChildren(topbar([h('button', { class: 'brand', onclick: menu }, 'Logic Path'), h('span', { class: 'crumb' }, 'Mapa')], [h('button', { class: 'btn sm', onclick: overviewScreen }, 'Prehľad hexov')]), h('main', { class: 'mapscreen' }, svg, panel));
+}
+
+// ------------------------------------------------------------------ prehľad všetkých hexov
+
+/** Obsah všetkých hexov vrátane zamknutých. Ukážky nedávajú XP ani hviezdy. */
+function overviewScreen() {
+  const card = (hx) => h('article', { class: 'ohex' },
+    h('h3', {}, h('span', { class: 'code' }, hx.code), ' ', hx.title),
+    h('p', { class: 'muted small' }, (hx.bonus ? 'Nepovinný. ' : '') + hx.blurb),
+    h('ul', { class: 'olist' }, ...hx.challenges.map((c) => h('li', {}, h('span', {}, c.title), h('button', { class: 'btn sm', 'aria-label': `Ukážka úlohy: ${c.title}`, onclick: () => preview(hx, c) }, 'Ukážka')))),
+    h('button', { class: 'btn sm ghost info', onclick: () => theory(hx) }, '(i) Teória'));
+  app.replaceChildren(
+    topbar([h('button', { class: 'brand', onclick: mapScreen }, '← Mapa'), h('span', { class: 'crumb' }, 'Prehľad hexov')]),
+    h('main', { class: 'overview' }, ...REALMS.map((rl) => h('section', {}, h('h2', {}, rl.title), h('p', { class: 'muted' }, rl.blurb),
+      h('div', { class: 'ogrid' }, ...HEXES.filter((x) => x.realm === rl.id).sort((a, b) => !!a.bonus - !!b.bonus || a.ch - b.ch).map(card))))));
+  scrollTo(0, 0);
+}
+
+function preview(hx, ch) {
+  const body = h('div', { class: 'preview-task' });
+  const fresh = () => {
+    const task = ch.gen();
+    const box = h('div');
+    const sol = h('div', { class: 'explain' });
+    const w = renderTask(task, box);
+    body.replaceChildren(box, sol, h('div', { class: 'actions' },
+      h('button', { class: 'btn ghost', onclick: fresh }, 'Iná úloha'),
+      h('button', { class: 'btn primary', onclick: () => { w.reveal(); sol.innerHTML = `<h4>Nápovedy</h4><ol>${task.hints.map((x) => `<li>${x}</li>`).join('')}</ol><h4>Vysvetlenie</h4>${task.explain || ''}`; } }, 'Ukáž riešenie')));
+  };
+  fresh();
+  modal(`${hx.code}: ${ch.title}`, body);
 }
 
 // ------------------------------------------------------------------ úloha (spoločné pre výzvu aj test)

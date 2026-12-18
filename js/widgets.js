@@ -3,7 +3,7 @@
  * Dáta a správne odpovede pripravuje js/levels.js; tu je len zobrazenie a porovnanie.
  */
 
-import { parse, toHTML, kmapLayout, cubeOf, cubeAst, sumAst, primeImplicants, minimalCover, X } from './logic.js';
+import { parse, toHTML, kmapLayout, cubeOf, cubeAst, sumAst, primeImplicants, minimalCover, hazards, X } from './logic.js';
 
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -45,7 +45,7 @@ function bits(el, d) {
 
 // ------------------------------------------------------------------ textové / výrazové políčka
 
-const KEYS = ["A", "B", "C", "D", "'", '.', '+', '(', ')', '!', '⊕', '0', '1'];
+const KEYS = ["'", '.', '+', '(', ')', '!', '⊕', '0', '1'];
 
 function input(el, d) {
   let last = null;
@@ -75,7 +75,7 @@ function input(el, d) {
   if (d.fields.some((f) => f.kind === 'expr')) {
     const vars = d.vars || ['A', 'B', 'C', 'D'];
     const pad = h('div', { class: 'keypad', 'aria-label': 'Klávesnica pre výrazy' },
-      ...KEYS.filter((k) => !/^[A-D]$/.test(k) || vars.includes(k)).map((k) => h('button', {
+      ...[...vars, ...KEYS].map((k) => h('button', {
         type: 'button', class: 'key', onmousedown: (e) => e.preventDefault(),
         onclick: () => {
           const { inp, upd } = last;
@@ -208,6 +208,7 @@ function runs(idx, len) {
 
 /**
  * d = { vars, mode: 'show'|'fill'|'pick'|'loops', values (show/loops/pick), expected (fill), cycle,
+ *       hazardFree: susedné body musia mať spoločnú slučku (nadbytočné slučky sú dovolené),
  *       target: 1|0 (loops), pick: číslo riadku PT (pick), nums: zobraziť čísla políčok }
  */
 function kmap(el, d) {
@@ -279,7 +280,7 @@ function kmap(el, d) {
     list.replaceChildren(...loops.map((lp, i) => h('li', { style: `--c:${LOOP_COLORS[i % 8]}` },
       h('span', { class: 'sw' }), h('span', { html: termOf(lp) }), h('small', {}, ` (${lp.cells.length} ${lp.cells.length === 1 ? 'bod' : lp.cells.length < 5 ? 'body' : 'bodov'})`),
       h('button', { class: 'mini', 'aria-label': 'zmazať slučku', onclick: () => { loops.splice(i, 1); drawList(); paint(); } }, '✕'))));
-    exprEl.innerHTML = loops.length ? `${zeros ? 'MKNF' : 'MDNF'} = ${toHTML(sumAst(loops, d.vars, zeros))}` : '';
+    exprEl.innerHTML = loops.length ? `${d.hazardFree ? 'f' : zeros ? 'MKNF' : 'MDNF'} = ${toHTML(sumAst(loops, d.vars, zeros))}` : '';
   };
   if (d.mode === 'loops') {
     const add = () => {
@@ -331,6 +332,11 @@ function kmap(el, d) {
       for (const [i, lp] of loops.entries())
         if (primes.some((p) => p.cells.length > lp.cells.length && lp.cells.every((c) => p.cells.includes(c))))
           return no(`Slučka ${i + 1} sa dá zväčšiť (pravidlo: maximalizujeme počet bodov v slučke). Väčšia slučka = menej písmen v člene.`);
+      if (d.hazardFree) {
+        const hz = hazards(tgt, loops);
+        if (hz.length) return no(`Hazard ostáva medzi bodmi ${hz[0].join(' a ')} (${hz[0].map((c) => c.toString(2).padStart(n, '0')).join(' ↔ ')}): susedia, ale nemajú spoločnú slučku.`);
+        return ok(`Bez statického hazardu! f = ${toHTML(sumAst(loops, d.vars))}`);
+      }
       for (const [i, lp] of loops.entries()) {
         const rest = new Set(loops.filter((_, j) => j !== i).flatMap((l) => l.cells));
         if (lp.cells.filter((c) => vals[c] === d.target).every((c) => rest.has(c)))
@@ -347,7 +353,7 @@ function kmap(el, d) {
       if (d.mode === 'pick') sel = new Set([d.pick]);
       if (d.mode === 'loops') {
         loops.length = 0;
-        for (const c of minimalCover(target(d.target), target(X), n).cubes) loops.push({ ...c, cells: [...c.cells] });
+        for (const c of d.hazardFree ? primeImplicants(target(d.target), target(X), n) : minimalCover(target(d.target), target(X), n).cubes) loops.push({ ...c, cells: [...c.cells] });
         drawList();
       }
       Object.values(cellEl).forEach((b) => b.classList.remove('bad'));
@@ -411,7 +417,7 @@ function timing(el, d) {
     draw();
   });
   draw();
-  el.append(h('div', { class: 'wavewrap' }, svg), h('p', { class: 'syntax' }, `Klikaj na úseky v riadku Q a nastav úroveň (prvý klik = 1, ďalší = 0). Zvislé čiary sú ${d.clock === 'rise' ? 'nábežné' : 'dobežné'} hrany hodín.`));
+  el.append(h('div', { class: 'wavewrap' }, svg), h('p', { class: 'syntax' }, `Klikaj na úseky v riadku Q a nastav úroveň (prvý klik = 1, ďalší = 0). ${d.note || `Zvislé čiary sú ${d.clock === 'rise' ? 'nábežné' : 'dobežné'} hrany hodín.`}`));
   return {
     check() {
       const empty = val.filter((v) => v === '').length;
@@ -466,7 +472,40 @@ function partition(el, d) {
   };
 }
 
-export const WIDGETS = { bits, input, choice, table, kmap, timing, partition };
+// ------------------------------------------------------------------ 7-segmentový displej
+
+const SEG_XY = { a: [22, 8, 56, 10], b: [80, 20, 10, 56], c: [80, 88, 10, 56], d: [22, 146, 56, 10], e: [10, 88, 10, 56], f: [10, 20, 10, 56], g: [22, 77, 56, 10] };
+
+/** d = { code: '0000001' } — budiace signály a…g v negatívnej logike (0 = segment svieti). */
+function seg7(el, d) {
+  const val = Array(7).fill(1);
+  const code = h('p', { class: 'segcode' });
+  const box = h('div', { class: 'seg7' });
+  const draw = () => {
+    box.innerHTML = `<svg viewBox="0 0 100 164">${[...'abcdefg'].map((s, i) => { const [x, y, w, hh] = SEG_XY[s]; return `<g data-i="${i}" class="${val[i] ? '' : 'on'}" tabindex="0" role="button" aria-pressed="${!val[i]}" aria-label="segment ${s}"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="4"/><text x="${x + w / 2}" y="${y + hh / 2 + 4}">${s}</text></g>`; }).join('')}</svg>`;
+    code.textContent = `abcdefg = ${val.join('')}`;
+  };
+  const flip = (e) => {
+    const i = e.target.closest('[data-i]')?.dataset.i;
+    if (i == null) return;
+    val[i] ^= 1;
+    draw();
+    if (e.type === 'keydown') { e.preventDefault(); box.querySelector(`[data-i="${i}"]`).focus(); }
+  };
+  box.addEventListener('click', flip);
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') flip(e); });
+  draw();
+  el.append(box, code, h('p', { class: 'syntax' }, 'Klikaním zapínaj segmenty. Spoločná anóda = negatívna logika: segment svieti pri 0.'));
+  return {
+    check() {
+      const bad = [...'abcdefg'].filter((_, i) => val[i] !== +d.code[i]);
+      return bad.length ? no(`Nesprávne segmenty: ${bad.join(', ')}.`) : ok(`Správne! Kód je ${d.code}.`);
+    },
+    reveal() { [...d.code].forEach((c, i) => (val[i] = +c)); draw(); },
+  };
+}
+
+export const WIDGETS = { seg7, bits, input, choice, table, kmap, timing, partition };
 
 /** Statická K-mapa (iba na zobrazenie v zadaní). */
 export function kmapStatic(vars, values) {

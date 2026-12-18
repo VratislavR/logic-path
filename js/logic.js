@@ -397,3 +397,13 @@ export function sopTransistors(cubes, vars) {
   nand += lits.length > 1 ? gateTransistors('NAND', lits.length) : multi.length ? 2 : 0;
   return { andOr, nand, gates: invAO.size + multi.length + (lits.length > 1 ? 1 : 0) };
 }
+
+// ------------------------------------------------------------------ statické hazardy
+
+/**
+ * Hazard statickej 1: dvojice susedných jednotkových bodov (líšia sa v jednej premennej),
+ * ktoré nemajú spoločnú slučku. cubes = slučky s poľom cells.
+ */
+export function hazards(on, cubes) {
+  return on.flatMap((a) => on.filter((b) => b > a && pop(a ^ b) === 1 && !cubes.some((c) => c.cells.includes(a) && c.cells.includes(b))).map((b) => [a, b]));
+}
