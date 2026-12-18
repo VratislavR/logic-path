@@ -4,6 +4,8 @@ Hra k predmetu **Logické systémy** (FEI STU Bratislava): od bitov a pravdivost
 
 **Hraj:** https://vratislavr.github.io/logic-path/
 
+**Autor:** Ing. Vratislav Režo, PhD.
+
 ## Ako to funguje
 
 - Mapa má 12 hexov — jeden za každú kapitolu zbierky *Logické systémy — Zbierka riešených príkladov* (Nagy, Stopjaková, STU 2024) — v troch pásoch: Základy, Kombinačné obvody, Sekvenčné obvody. Bonusový hex Výroková logika vychádza z prednášok P. Kaprálika.
@@ -39,11 +41,13 @@ Jadro je overené na riešených príkladoch zo zbierky (redukcia automatov 10.1
 
 - L. Nagy, V. Stopjaková: *Logické systémy — Zbierka riešených príkladov*. STU v Bratislave, 2024. ISBN 978-80-227-5414-9. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Zmeny: texty sú skrátené a prepísané, príklady sa generujú náhodne podľa postupov zo zbierky.
 - P. Kaprálik: *Logické systémy* (učebný text) a príklady k predmetu — bonusový hex Výroková logika.
-- Herná mechanika je inšpirovaná hrou [Embedded Path](https://zdenekru.github.io/embedded-path/); kód Logic Path je napísaný nanovo.
+- Herná mechanika je inšpirovaná hrou [Embedded Path](https://zdenekru.github.io/embedded-path/); kód aj texty Logic Path sú pôvodným dielom autora.
 
 Hra nie je oficiálnym materiálom FEI STU.
 
 ## Licencia
+
+© 2026 Ing. Vratislav Režo, PhD. Všetky autorské práva vyhradené okrem práv udelených licenciou.
 
 Logic Path je dostupný pod licenciou [PolyForm Noncommercial License 1.0.0](LICENSE).
 

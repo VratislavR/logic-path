@@ -96,14 +96,15 @@ function menu() {
       h('button', { class: 'link', onclick: () => modal('Ako sa hrá', HOWTO) }, 'Ako sa hrá'),
       h('button', { class: 'link', onclick: credits }, 'Zdroje a licencia'),
       h('button', { class: 'link danger', onclick: () => modal('Vymazať postup?', '<p>Zmažú sa hviezdy, testy aj XP. Nedá sa to vrátiť.</p>', [['Zrušiť'], ['Vymazať', () => { save = { ...defaults(), settings: save.settings }; persist(); menu(); }, 'danger']]) }, 'Vymazať postup')),
-    h('p', { class: 'ver' }, 'Podľa zbierky Nagy & Stopjaková (STU 2024)'))));
+    h('p', { class: 'ver' }, '© 2026 Ing. Vratislav Režo, PhD. · podľa zbierky Nagy & Stopjaková (STU 2024)'))));
 }
 
 function credits() {
   modal('Zdroje a licencia', `
+<p><b>Autor hry: Ing. Vratislav Režo, PhD.</b> — © 2026, všetky autorské práva vyhradené okrem práv udelených licenciou.</p>
 <p>Úlohy, postupy a vysvetlivky sú spracované podľa diela <b>L. Nagy, V. Stopjaková: Logické systémy — Zbierka riešených príkladov</b>, Slovenská technická univerzita v Bratislave, 2024, ISBN 978-80-227-5414-9, licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Zmeny: texty sú skrátené a prepísané, príklady sa generujú náhodne podľa postupov zo zbierky.</p>
 <p>Bonusový hex Výroková logika vychádza z učebného textu <b>P. Kaprálik: Logické systémy</b> a zbierky príkladov k predmetu.</p>
-<p>Herná mechanika (hexová mapa, testy, korunky) je inšpirovaná hrou <a href="https://zdenekru.github.io/embedded-path/" target="_blank" rel="noopener">Embedded Path</a>. Kód Logic Path je napísaný nanovo a je dostupný pod licenciou <a href="https://github.com/VratislavR/logic-path/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a> — zadarmo na nekomerčné použitie vrátane výučby.</p>
+<p>Herná mechanika (hexová mapa, testy, korunky) je inšpirovaná hrou <a href="https://zdenekru.github.io/embedded-path/" target="_blank" rel="noopener">Embedded Path</a>. Autorom kódu aj textov hry je Ing. Vratislav Režo, PhD.; hra je dostupná pod licenciou <a href="https://github.com/VratislavR/logic-path/blob/main/LICENSE" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a> — zadarmo na nekomerčné použitie vrátane výučby.</p>
 <p>Hra nie je oficiálnym materiálom FEI STU.</p>`);
 }
 
